@@ -253,3 +253,196 @@ def registrar_usuario_con_api_key(usuario, nombre):
 
   finally:
     conexion.close()
+
+def registrar_usuario_postgres(usuario):
+  conexion = conectar_postgres()
+    
+  try:
+    cursor = conexion.execute("INSERT INTO usuarios (usuario) VALUES (%s) ON CONFLICT (usuario) DO NOTHING", (usuario,))
+    conexion.commit()
+    return cursor.rowcount
+  except psycopg.Error:
+    conexion.rollback()
+    raise
+  finally:
+    conexion.close()
+
+def usuario_existe_postgres(usuario):
+  conexion = conectar_postgres()
+
+  try:
+    cursor = conexion.execute("SELECT usuario FROM usuarios WHERE usuario = %s", (usuario,))
+    resultado = cursor.fetchone()
+    return resultado is not None
+  except psycopg.Error:
+    conexion.rollback()
+    raise
+  finally:
+    conexion.close()
+
+def registrar_api_key_postgres(usuario, nombre):
+  api_key = generar_api_key()
+  key_hash = calcular_hash(api_key)
+  momento = time.time()
+  conexion = conectar_postgres()
+
+  try:
+    cursor = conexion.execute("INSERT INTO api_keys (usuario, key_hash, nombre, creado_en) VALUES (%s, %s, %s, %s) RETURNING id", (usuario, key_hash, nombre, momento))
+    conexion.commit()
+
+    return {"id": cursor.fetchone()[0], "usuario": usuario, "api_key": api_key, "nombre": nombre, "creado_en": momento}
+
+  except psycopg.Error:
+    conexion.rollback()
+    raise
+
+  finally:
+    conexion.close()
+
+def buscar_api_key_postgres(key_hash):
+  conexion = conectar_postgres()
+
+  try:
+    cursor = conexion.execute("SELECT usuario, nombre, creado_en FROM api_keys WHERE key_hash = %s AND revocado_en IS NULL", (key_hash,))
+    resultado = cursor.fetchone()
+
+    if resultado is None:
+      return None
+
+    return {"usuario": resultado[0], "nombre": resultado[1], "creado_en": resultado[2]}
+
+  except psycopg.Error:
+    conexion.rollback()
+    raise
+
+  finally:
+    conexion.close()
+
+def revocar_api_key_postgres(key_hash):
+  conexion = conectar_postgres()
+
+  try:
+    cursor = conexion.execute("UPDATE api_keys SET revocado_en = %s WHERE key_hash = %s", (time.time(), key_hash))
+    conexion.commit()
+    return cursor.rowcount > 0
+  except psycopg.Error:
+    conexion.rollback()
+    raise
+  finally:
+    conexion.close()
+
+def regeneracion_api_key_postgres(key_hash):
+  conexion = conectar_postgres()
+
+  try:
+    cursor = conexion.execute("SELECT usuario, nombre FROM api_keys WHERE key_hash = %s AND revocado_en IS NULL FOR UPDATE", (key_hash,))
+    buscador = cursor.fetchone()
+
+    if buscador is None:
+      conexion.rollback()
+      return False
+
+    usuario, nombre = buscador
+    nueva_api_key = generar_api_key()
+    nuevo_hash = calcular_hash(nueva_api_key)
+    momento = time.time()
+
+    cursor = conexion.execute("UPDATE api_keys SET revocado_en = %s WHERE key_hash = %s AND revocado_en IS NULL", (momento, key_hash))
+
+    if cursor.rowcount != 1:
+      raise RuntimeError("No se pudo revocar la clave anterior")
+
+    cursor = conexion.execute("INSERT INTO api_keys (usuario, key_hash, nombre, creado_en) VALUES (%s, %s, %s, %s) RETURNING id", (usuario, nuevo_hash, nombre, momento))
+
+    resultado = {"id": cursor.fetchone()[0], "usuario": usuario, "api_key": nueva_api_key, "nombre": nombre, "creado_en": momento}
+
+    conexion.commit()
+    return resultado
+
+  except Exception:
+    conexion.rollback()
+    raise
+
+  finally:
+    conexion.close()
+
+def registrar_usuario_con_api_key_postgres(usuario, nombre):
+  conexion = conectar_postgres()
+
+  try:
+    cursor = conexion.execute("INSERT INTO usuarios (usuario) VALUES (%s) ON CONFLICT (usuario) DO NOTHING", (usuario,))
+
+    # Si el usuario existe, no continuamos.
+    if cursor.rowcount != 1:
+      conexion.rollback()
+      return None
+
+    # Creamos la API Key dentro de la misma transacción
+    api_key = generar_api_key()
+    key_hash = calcular_hash(api_key)
+    momento = time.time()
+
+    cursor = conexion.execute("INSERT INTO api_keys (usuario, key_hash, nombre, creado_en) VALUES (%s, %s, %s, %s) RETURNING id", (usuario, key_hash, nombre, momento))
+    registro = {"id": cursor.fetchone()[0], "usuario": usuario, "api_key": api_key, "nombre": nombre, "creado_en": momento}
+
+    conexion.commit()
+    return registro
+
+  except Exception:
+    conexion.rollback()
+    raise
+
+  finally:
+    conexion.close()
+
+def registrar_solicitud_si_permitida_postgres(usuario, solicitud, momento, limite=3, ventana=60):
+  conexion = conectar_postgres()
+
+  try:
+    # Evita que otra escritura se adelante a nuestra comprobación
+    cursor = conexion.execute("SELECT usuario FROM usuarios WHERE usuario = %s FOR UPDATE", (usuario,))
+    if cursor.fetchone() is None:
+      conexion.rollback()
+      return None
+    
+    cursor = conexion.execute("SELECT COUNT(*) FROM solicitudes WHERE usuario = %s AND creado_en > %s", (usuario, momento - ventana))
+    cantidad = cursor.fetchone()[0]
+
+    if cantidad >= limite:
+      conexion.rollback()
+      return None
+
+    cursor_2 = conexion.execute("INSERT INTO solicitudes (usuario, solicitud, creado_en) VALUES (%s, %s, %s) RETURNING id", (usuario, solicitud, momento))
+    id_solicitud = cursor_2.fetchone()[0]
+    conexion.commit()
+    return {
+      "id": id_solicitud,
+      "usuario": usuario,
+      "solicitud": solicitud,
+      "creado_en": momento
+    }
+
+  except Exception:
+    conexion.rollback()
+    raise
+
+  finally:
+    conexion.close()
+
+def historial_postgres(usuario, order, limite, desplazamiento, desde=None):
+  if order not in ("ASC", "DESC"):
+    raise ValueError("Orden inválido")
+
+  conexion = conectar_postgres()
+
+  try:
+    count = conexion.execute("SELECT COUNT(*) FROM solicitudes WHERE usuario = %s AND (%s IS NULL OR creado_en >= %s)", (usuario, desde, desde))
+    cursor = conexion.execute(f"SELECT id, usuario, solicitud, creado_en FROM solicitudes WHERE usuario = %s AND (%s IS NULL OR creado_en >= %s) ORDER BY creado_en {order}, id {order} LIMIT %s OFFSET %s", (usuario, desde, desde, limite, desplazamiento))
+    return {"count": count.fetchone()[0], "solicitudes": cursor.fetchall()}
+
+  except Exception:
+    conexion.rollback()
+    raise
+
+  finally:
+    conexion.close()
