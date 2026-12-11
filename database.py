@@ -254,6 +254,8 @@ def registrar_usuario_con_api_key(usuario, nombre):
   finally:
     conexion.close()
 
+# =========================== POSTGRES =========================== #
+
 def registrar_usuario_postgres(usuario):
   conexion = conectar_postgres()
     

@@ -11,3 +11,7 @@ wheels/
 
 # Base de datos local
 *.db
+
+# Variables de entorno
+.env
+.env.*
