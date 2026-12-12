@@ -32,6 +32,14 @@ def preparar_db(tmp_path, monkeypatch):
 
   monkeypatch.setattr("test_main.HEADERS", {"X-API-Key": resultado["api_key"]})
 
+def marcador_sql():
+  if os.getenv("DATABASE_BACKEND") == "sqlite":
+    return "?"
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
+    return "%s"
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
+
 def test_estado_servicio():
   respuesta = client.get("/")
 
@@ -222,9 +230,10 @@ def test_registrar_api_key():
 def test_hash_api_key_guardado():
   resultado = database.registrar_api_key("vixis", "Mi aplicación")
   conexion = database.conectar()
+  marcador = marcador_sql()
 
   try:
-    cursor = conexion.execute("SELECT key_hash FROM api_keys WHERE id = ?", (resultado["id"],))
+    cursor = conexion.execute(f"SELECT key_hash FROM api_keys WHERE id = {marcador}", (resultado["id"],))
     hash_guardado = cursor.fetchone()[0]
 
     assert hash_guardado == database.calcular_hash(resultado["api_key"])
@@ -256,9 +265,10 @@ def test_buscar_api_key_revocada():
   resultado = database.registrar_api_key("vixis", "Mi aplicación")
   key_hash = database.calcular_hash(resultado["api_key"])
   conexion = database.conectar()
+  marcador = marcador_sql()
 
   try:
-    conexion.execute("UPDATE api_keys SET revocado_en = ? WHERE id = ?", (time.time(), resultado["id"]))
+    conexion.execute(f"UPDATE api_keys SET revocado_en = ? {marcador} WHERE id = {marcador}", (time.time(), resultado["id"]))
     conexion.commit()
   finally:
     conexion.close()
