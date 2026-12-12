@@ -47,13 +47,19 @@ class GeminiProvider:
       return {
         "content": response.text,
         "usage": {
-          "prompt_tokens": usage.prompt_token_count if usage else None,
-          "completion_tokens": usage.candidates_token_count if usage else None,
-          "total_tokens": usage.total_token_count if usage else None
+            "prompt_tokens": (
+                usage.prompt_token_count + (usage.tool_use_prompt_token_count or 0)
+                if usage else None
+            ),
+            "completion_tokens": (
+                usage.candidates_token_count + (usage.thoughts_token_count or 0)
+                if usage else None
+            ),
+            "total_tokens": usage.total_token_count if usage else None
         },
         "finish_reason": (
-          str(response.candidates[0].finish_reason).split(".")[-1].lower()
-          if response.candidates else None
+            str(response.candidates[0].finish_reason).split(".")[-1].lower()
+            if response.candidates else None
         )
       }
 
