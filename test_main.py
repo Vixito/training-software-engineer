@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from main import app
-import services, pytest, database, sqlite3, time, uuid, os
+import services, pytest, database, sqlite3, time, os
 
 client = TestClient(app)
 
