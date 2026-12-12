@@ -1,31 +1,25 @@
 from fastapi.testclient import TestClient
 from main import app
-import services, pytest, database, sqlite3, time, uuid
+import services, pytest, database, sqlite3, time, uuid, os
 
 @pytest.fixture(autouse=True)
 def preparar_db(tmp_path, monkeypatch):
-  # Aquí hacemos operaciones antes de cada prueba
-  ruta_db = str(tmp_path / "test.db")
-  monkeypatch.setattr(database, "DB_PATH", ruta_db)
+  backend = os.getenv("DATABASE_BACKEND")
+
+  if backend == "sqlite":
+    ruta_db = str(tmp_path / "test.db")
+    monkeypatch.setattr(database, "DB_PATH", ruta_db)
+  elif backend == "postgres":
+    database_url_test = os.getenv("DATABASE_URL_TEST")
+    
+    if not database_url_test:
+      pytest.fail("DATABASE_URL_TEST no está configurada")
+
+    monkeypatch.setenv("DATABASE_URL", database_url_test)
+  else:
+    pytest.fail("DATABASE_BACKEND debe ser sqlite o postgres")
+
   database.inicializar_db()
-  database.registrar_usuario("vixis")
-
-  resultado = database.registrar_api_key("vixis", "Clave de pruebas")
-  monkeypatch.setattr("test_main.HEADERS", {"X-API-Key": resultado["api_key"]})
-
-client = TestClient(app)
-
-@pytest.fixture()
-def preparar_db_postgres():
-  database.inicializar_db()
-  id_usuario = str(uuid.uuid4())
-  database.registrar_usuario(id_usuario)
-  yield id_usuario
-
-  with database.conectar() as conexion:
-    conexion.execute("DELETE FROM solicitudes WHERE usuario = %s", (id_usuario,))
-    conexion.execute("DELETE FROM api_keys WHERE usuario = %s", (id_usuario,))
-    conexion.execute("DELETE FROM usuarios WHERE usuario = %s", (id_usuario,))
 
 def test_estado_servicio():
   respuesta = client.get("/")
