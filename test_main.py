@@ -268,7 +268,7 @@ def test_buscar_api_key_revocada():
   marcador = marcador_sql()
 
   try:
-    conexion.execute(f"UPDATE api_keys SET revocado_en = ? {marcador} WHERE id = {marcador}", (time.time(), resultado["id"]))
+    conexion.execute(f"UPDATE api_keys SET revocado_en = {marcador} WHERE id = {marcador}", (time.time(), resultado["id"]))
     conexion.commit()
   finally:
     conexion.close()
