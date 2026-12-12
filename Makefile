@@ -27,7 +27,7 @@ test-sqlite:
 
 # Pruebas con PostgreSQL
 test-postgres:
-	doppler run -- docker run $(DOCKER_ARGS) -e DATABASE_URL_TEST $(UV_IMAGE) sh -c 'uv sync --group dev --locked && DATABASE_BACKEND=postgres uv run --locked pytest'
+	doppler run --project training-software-engineer --config dev -- docker run $(DOCKER_ARGS) -e DATABASE_URL_TEST $(UV_IMAGE) sh -c 'uv sync --group dev --locked && DATABASE_BACKEND=postgres uv run --locked pytest'
 
 # Iniciar FastAPI
 run:
