@@ -374,8 +374,8 @@ def historial(usuario, order, limite, desplazamiento, desde=None):
       conexion.close()
   elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
-      count = conexion.execute("SELECT COUNT(*) FROM solicitudes WHERE usuario = %s AND (%s IS NULL OR creado_en >= %s)", (usuario, desde, desde))
-      cursor = conexion.execute(f"SELECT id, usuario, solicitud, creado_en FROM solicitudes WHERE usuario = %s AND (%s IS NULL OR creado_en >= %s) ORDER BY creado_en {order}, id {order} LIMIT %s OFFSET %s", (usuario, desde, desde, limite, desplazamiento))
+      count = conexion.execute("SELECT COUNT(*) FROM solicitudes WHERE usuario = %s AND (%s::double precision IS NULL OR creado_en >= %s)", (usuario, desde, desde))
+      cursor = conexion.execute(f"SELECT id, usuario, solicitud, creado_en FROM solicitudes WHERE usuario = %s AND (%s::double precision IS NULL OR creado_en >= %s) ORDER BY creado_en {order}, id {order} LIMIT %s OFFSET %s", (usuario, desde, desde, limite, desplazamiento))
       return {"count": count.fetchone()[0], "solicitudes": cursor.fetchall()}
 
     except Exception:
