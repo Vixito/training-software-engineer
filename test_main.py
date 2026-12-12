@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from main import app
-import services, pytest, database, sqlite3, time, os
+import services, pytest, database, sqlite3, time, os, psycopg
 
 client = TestClient(app)
 
@@ -37,6 +37,14 @@ def marcador_sql():
     return "?"
   elif os.getenv("DATABASE_BACKEND") == "postgres":
     return "%s"
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
+
+def excepcion_integridad():
+  if os.getenv("DATABASE_BACKEND") == "sqlite":
+    return sqlite3.IntegrityError
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
+    return psycopg.IntegrityError
   else:
     raise ValueError("DATABASE_BACKEND no válido")
 
@@ -243,7 +251,7 @@ def test_hash_api_key_guardado():
     conexion.close()
 
 def test_registrar_api_key_usuario_inexistente():
-  with pytest.raises(sqlite3.IntegrityError):
+  with pytest.raises(excepcion_integridad()):
     database.registrar_api_key("usuario_inexistente", "Mi aplicación")
 
 def test_buscar_api_key_valida():
@@ -320,7 +328,7 @@ def test_regeneracion_api_fallida(monkeypatch):
     return api_antigua["api_key"]
   
   monkeypatch.setattr(database, "generar_api_key", devolver_clave_repetida)
-  with pytest.raises(sqlite3.IntegrityError):
+  with pytest.raises(excepcion_integridad()):
     database.regeneracion_api_key(key_hash)
 
   clave_activa = database.buscar_api_key(key_hash)
