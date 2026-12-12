@@ -26,7 +26,7 @@ def preparar_db(tmp_path, monkeypatch):
       conexion.execute("TRUNCATE TABLE solicitudes, api_keys, usuarios RESTART IDENTITY CASCADE")
     
   database.registrar_usuario("vixis")
-  resultado = database.registrar_api_key("vixis", "Clave de prueba")
+  resultado = database.registrar_api_key("vixis", "Clave de pruebas")
 
   monkeypatch.setattr("test_main.HEADERS", {"X-API-Key": resultado["api_key"]})
 
