@@ -7,13 +7,15 @@ def conectar():
     conexion = sqlite3.connect(DB_PATH)
     conexion.execute("PRAGMA foreign_keys = ON")
     return conexion
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     database_url = os.getenv("DATABASE_URL")
 
     if not database_url:
       raise RuntimeError("DATABASE_URL no está configurada")
 
     return psycopg.connect(database_url, connect_timeout=10)
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def generar_api_key():
   return "vgw_" + secrets.token_urlsafe(32)
@@ -40,7 +42,7 @@ def registrar_api_key(usuario, nombre):
 
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       cursor = conexion.execute("INSERT INTO api_keys (usuario, key_hash, nombre, creado_en) VALUES (%s, %s, %s, %s) RETURNING id", (usuario, key_hash, nombre, momento))
       conexion.commit()
@@ -53,6 +55,8 @@ def registrar_api_key(usuario, nombre):
 
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def buscar_api_key(key_hash):
   conexion = conectar()
@@ -73,7 +77,7 @@ def buscar_api_key(key_hash):
 
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       cursor = conexion.execute("SELECT usuario, nombre, creado_en FROM api_keys WHERE key_hash = %s AND revocado_en IS NULL", (key_hash,))
       resultado = cursor.fetchone()
@@ -89,6 +93,8 @@ def buscar_api_key(key_hash):
 
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def revocar_api_key(key_hash):
   conexion = conectar()
@@ -109,7 +115,7 @@ def revocar_api_key(key_hash):
 
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       cursor = conexion.execute("UPDATE api_keys SET revocado_en = %s WHERE key_hash = %s", (time.time(), key_hash))
       conexion.commit()
@@ -119,6 +125,8 @@ def revocar_api_key(key_hash):
       raise
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def regeneracion_api_key(key_hash):
   conexion = conectar()
@@ -157,7 +165,7 @@ def regeneracion_api_key(key_hash):
     
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       cursor = conexion.execute("SELECT usuario, nombre FROM api_keys WHERE key_hash = %s AND revocado_en IS NULL FOR UPDATE", (key_hash,))
       buscador = cursor.fetchone()
@@ -186,6 +194,8 @@ def regeneracion_api_key(key_hash):
 
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def inicializar_db():
   conexion = conectar()
@@ -200,7 +210,7 @@ def inicializar_db():
       raise
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       conexion.execute("CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY)")
       conexion.execute("""
@@ -226,6 +236,8 @@ def inicializar_db():
       raise
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def registrar_usuario(usuario):
   conexion = conectar()
@@ -240,7 +252,7 @@ def registrar_usuario(usuario):
       raise
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       cursor = conexion.execute("INSERT INTO usuarios (usuario) VALUES (%s) ON CONFLICT (usuario) DO NOTHING", (usuario,))
       conexion.commit()
@@ -250,6 +262,8 @@ def registrar_usuario(usuario):
       raise
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def usuario_existe(usuario):
   conexion = conectar()
@@ -264,7 +278,7 @@ def usuario_existe(usuario):
       raise
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       cursor = conexion.execute("SELECT usuario FROM usuarios WHERE usuario = %s", (usuario,))
       resultado = cursor.fetchone()
@@ -274,6 +288,8 @@ def usuario_existe(usuario):
       raise
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def registrar_solicitud_si_permitida(usuario, solicitud, momento, limite=3, ventana=60):
   conexion = conectar()
@@ -304,7 +320,7 @@ def registrar_solicitud_si_permitida(usuario, solicitud, momento, limite=3, vent
 
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       # Evita que otra escritura se adelante a nuestra comprobación
       cursor = conexion.execute("SELECT usuario FROM usuarios WHERE usuario = %s FOR UPDATE", (usuario,))
@@ -335,6 +351,8 @@ def registrar_solicitud_si_permitida(usuario, solicitud, momento, limite=3, vent
 
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def historial(usuario, order, limite, desplazamiento, desde=None):
   if order not in ("ASC", "DESC"):
@@ -354,7 +372,7 @@ def historial(usuario, order, limite, desplazamiento, desde=None):
 
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       count = conexion.execute("SELECT COUNT(*) FROM solicitudes WHERE usuario = %s AND (%s IS NULL OR creado_en >= %s)", (usuario, desde, desde))
       cursor = conexion.execute(f"SELECT id, usuario, solicitud, creado_en FROM solicitudes WHERE usuario = %s AND (%s IS NULL OR creado_en >= %s) ORDER BY creado_en {order}, id {order} LIMIT %s OFFSET %s", (usuario, desde, desde, limite, desplazamiento))
@@ -366,6 +384,8 @@ def historial(usuario, order, limite, desplazamiento, desde=None):
 
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
 
 def registrar_usuario_con_api_key(usuario, nombre):
   conexion = conectar()
@@ -398,7 +418,7 @@ def registrar_usuario_con_api_key(usuario, nombre):
 
     finally:
       conexion.close()
-  else:
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
     try:
       cursor = conexion.execute("INSERT INTO usuarios (usuario) VALUES (%s) ON CONFLICT (usuario) DO NOTHING", (usuario,))
 
@@ -424,3 +444,5 @@ def registrar_usuario_con_api_key(usuario, nombre):
 
     finally:
       conexion.close()
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")

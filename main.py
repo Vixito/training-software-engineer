@@ -39,7 +39,7 @@ async def manejar_error_sqlite(request: Request, exc: sqlite3.Error):
     }
   )
 
-@app.exception.handler(psycopg.Error)
+@app.exception_handler(psycopg.Error)
 async def manejar_error_psycopg(request: Request, exc: psycopg.Error):
   logging.error(
     "Error de Psycopg durante la solicitud %s %s",
