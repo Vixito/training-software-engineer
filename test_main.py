@@ -2,6 +2,8 @@ from fastapi.testclient import TestClient
 from main import app
 import services, pytest, database, sqlite3, time, uuid, os
 
+client = TestClient(app)
+
 @pytest.fixture(autouse=True)
 def preparar_db(tmp_path, monkeypatch):
   backend = os.getenv("DATABASE_BACKEND")
