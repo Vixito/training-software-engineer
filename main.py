@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from models import SolicitudRespuesta, HistorialRespuesta, RegistroUsuarioRespuesta, Solicitud, RegistroUsuario, ChatCompletionRequest, ChatCompletionResponse
 from services import verificar_limite, obtener_historial, service_registrar_usuario, Error_UsuarioNoEncontrado, Error_RegistroUsuarioInvalido
 from typing import Literal
-import database, sqlite3, logging
+import database, sqlite3, logging, psycopg
 import time
 import uuid
 from gemini import GeminiProvider, GeminiProviderError
@@ -28,6 +28,21 @@ gemini = GeminiProvider()
 async def manejar_error_sqlite(request: Request, exc: sqlite3.Error):
   logging.error(
     "Error de SQLite durante la solicitud %s %s",
+    request.method,
+    request.url.path,
+    exc_info=(type(exc), exc, exc.__traceback__)
+  )
+  return JSONResponse(
+    status_code=500,
+    content={
+      "detail": "Problemas con el servidor, inténtelo más tarde."
+    }
+  )
+
+@app.exception.handler(psycopg.Error)
+async def manejar_error_psycopg(request: Request, exc: psycopg.Error):
+  logging.error(
+    "Error de Psycopg durante la solicitud %s %s",
     request.method,
     request.url.path,
     exc_info=(type(exc), exc, exc.__traceback__)
