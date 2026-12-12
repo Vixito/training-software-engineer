@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from main import app, gemini, openrouter
+from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProviderError
 import services, pytest, database, sqlite3, time, os, psycopg
 
 client = TestClient(app)
@@ -362,27 +362,44 @@ def test_registro_duplicado():
   assert primera_respuesta.status_code == 200
   assert segunda_respuesta.status_code == 409
 
-def test_gemini_falla_y_openrouter_funciona():
-  def gemini_falla():
+def test_gemini_falla_y_openrouter_funciona(monkeypatch):
+  async def gemini_falla(model, messages, temperature, max_tokens):
     raise GeminiProviderError()
+
+  async def openrouter_responde(messages, temperature, max_tokens):
+    return {
+      "content": "Respuesta simulada de OpenRouter",
+      "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 20,
+          "total_tokens": 30
+      },
+      "finish_reason": "stop"
+    }
   
-  monkeypatch.setattr(gemini, "generate", gemini_falla)
-  respuesta = client.post("/solicitudes", json={"usuario": "vixis", "solicitud": "Hola, AI Gateway"}, headers=HEADERS)
-  assert respuesta.status_code == 502
-  assert respuesta.json() == {
-    "detail": "Los proveedores de IA no pudieron procesar la solicitud."
+  monkeypatch.setattr(gemini.generate, "generate", gemini_falla)
+  monkeypatch.setattr(openrouter.generate, "generate", openrouter_responde)
+  respuesta = client.post("/v1/chat/completions", json={"model": "gemini-3.8-flash", "messages": [{"role": "user", "content": "Hola, AI Gateway"}], "temperature": 0.2, "max_tokens": 256, "stream": False}, headers=HEADERS)
+  assert respuesta.status_code == 200
+  datos = respuesta.json()
+  assert datos["choices"][0]["message"]["content"] == "Respuesta simulada de OpenRouter"
+  assert datos["choices"]["finish_reason"] == "stop"
+  assert datos["usage"] == {
+    "prompt_tokens": 10,
+    "completion_tokens": 20,
+    "total_tokens": 30
   }
 
 def test_gemini_y_openrouter_fallan():
-  def gemini_falla():
+  async def gemini_falla(model, messages, temperature, max_tokens):
     raise GeminiProviderError()
 
-  def openrouter_falla():
+  async def openrouter_falla(messages, temperature, max_tokens):
     raise OpenRouterProviderError()
     
   monkeypatch.setattr(gemini, "generate", gemini_falla)
   monkeypatch.setattr(openrouter, "generate", openrouter_falla)
-  respuesta = client.post("/solicitudes", json={"usuario": "vixis", "solicitud": "Hola, AI Gateway"}, headers=HEADERS)
+  respuesta = client.post("/v1/chat/completions", json={"model": "gemini-3.8-flash", "messages": [{"role": "user", "content": "Hola, AI Gateway"}], "temperature": 0.2, "max_tokens": 256}, headers=HEADERS)
   assert respuesta.status_code == 502
   assert respuesta.json() == {
     "detail": "Los proveedores de IA no pudieron procesar la solicitud."
