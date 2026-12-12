@@ -149,8 +149,18 @@ async def chat_completions(datos: ChatCompletionRequest, clave: dict = Depends(v
       max_tokens=datos.max_tokens
     )
 
-  except GeminiProviderError:
-    raise HTTPException(status_code=502, detail="El proveedor de IA no pudo procesar la solicitud.")
+  except GeminiProviderError as error:
+    logging.warning("Gemini falló. Intentando OpenRouter: %s", error)
+
+    try:
+      respuesta = await openrouter.generate(
+        messages=datos.messages,
+        temperature=datos.temperature,
+        max_tokens=datos.max_tokens
+      )
+    except OpenRouterProviderError:
+      logging.exception("Gemini y OpenRouter fallaron.")
+      raise HTTPException(status_code=502, detail="Los proveedores de IA no pudieron procesar la solicitud.")
 
   # Normalizamos la razón de finalización
   finish_reason = respuesta["finish_reason"]
