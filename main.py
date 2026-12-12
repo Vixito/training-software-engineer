@@ -9,6 +9,7 @@ import database, sqlite3, logging, psycopg
 import time
 import uuid
 from gemini import GeminiProvider, GeminiProviderError
+from openrouter import OpenRouterProvider, OpenRouterProviderError
 
 # INICIO DE LA APLICACIÓN
 logging.basicConfig(
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 gemini = GeminiProvider()
+openrouter = OpenRouterProvider()
 
 @app.exception_handler(sqlite3.Error)
 async def manejar_error_sqlite(request: Request, exc: sqlite3.Error):
