@@ -377,8 +377,8 @@ def test_gemini_falla_y_openrouter_funciona(monkeypatch):
       "finish_reason": "stop"
     }
   
-  monkeypatch.setattr(gemini.generate, "generate", gemini_falla)
-  monkeypatch.setattr(openrouter.generate, "generate", openrouter_responde)
+  monkeypatch.setattr(gemini, "generate", gemini_falla)
+  monkeypatch.setattr(openrouter, "generate", openrouter_responde)
   respuesta = client.post("/v1/chat/completions", json={"model": "gemini-3.8-flash", "messages": [{"role": "user", "content": "Hola, AI Gateway"}], "temperature": 0.2, "max_tokens": 256, "stream": False}, headers=HEADERS)
   assert respuesta.status_code == 200
   datos = respuesta.json()
@@ -390,7 +390,7 @@ def test_gemini_falla_y_openrouter_funciona(monkeypatch):
     "total_tokens": 30
   }
 
-def test_gemini_y_openrouter_fallan():
+def test_gemini_y_openrouter_fallan(monkeypatch):
   async def gemini_falla(model, messages, temperature, max_tokens):
     raise GeminiProviderError()
 
