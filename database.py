@@ -57,7 +57,7 @@ def registrar_api_key(usuario, nombre):
 def buscar_api_key(key_hash):
   conexion = conectar()
 
-  if os.getenv("DATABASE_BACKEND") == "sqlite"
+  if os.getenv("DATABASE_BACKEND") == "sqlite":
     try:
       cursor = conexion.execute("SELECT usuario, nombre, creado_en FROM api_keys WHERE key_hash = ? AND revocado_en IS NULL", (key_hash,))
       resultado = cursor.fetchone()
@@ -122,7 +122,6 @@ def revocar_api_key(key_hash):
 
 def regeneracion_api_key(key_hash):
   conexion = conectar()
-  usuario, nombre = buscador
   nueva_api_key = generar_api_key()
   nuevo_hash = calcular_hash(nueva_api_key)
   momento = time.time()
@@ -133,6 +132,7 @@ def regeneracion_api_key(key_hash):
       
       cursor = conexion.execute("SELECT usuario, nombre FROM api_keys WHERE key_hash = ? AND revocado_en IS NULL", (key_hash,))
       buscador = cursor.fetchone()
+      usuario, nombre = buscador
       
       if buscador is None:
         conexion.rollback()
@@ -160,6 +160,7 @@ def regeneracion_api_key(key_hash):
     try:
       cursor = conexion.execute("SELECT usuario, nombre FROM api_keys WHERE key_hash = %s AND revocado_en IS NULL FOR UPDATE", (key_hash,))
       buscador = cursor.fetchone()
+      usuario, nombre = buscador
 
       if buscador is None:
         conexion.rollback()
@@ -198,24 +199,31 @@ def inicializar_db():
     finally:
       conexion.close()
   else:
-    conexion.execute("CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY)")
-    conexion.execute("""
-      CREATE TABLE IF NOT EXISTS api_keys (
-        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        usuario TEXT NOT NULL REFERENCES usuarios(usuario),
-        key_hash TEXT NOT NULL UNIQUE,
-        nombre TEXT NOT NULL,
-        creado_en DOUBLE PRECISION NOT NULL,
-        revocado_en DOUBLE PRECISION
-      )""")
-    conexion.execute("""
-      CREATE TABLE IF NOT EXISTS solicitudes(
-        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        usuario TEXT NOT NULL REFERENCES usuarios(usuario),
-        solicitud TEXT NOT NULL,
-        creado_en DOUBLE PRECISION NOT NULL
-      )
-    """)
+    try:
+      conexion.execute("CREATE TABLE IF NOT EXISTS usuarios (usuario TEXT PRIMARY KEY)")
+      conexion.execute("""
+        CREATE TABLE IF NOT EXISTS api_keys (
+          id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          usuario TEXT NOT NULL REFERENCES usuarios(usuario),
+          key_hash TEXT NOT NULL UNIQUE,
+          nombre TEXT NOT NULL,
+          creado_en DOUBLE PRECISION NOT NULL,
+          revocado_en DOUBLE PRECISION
+        )""")
+      conexion.execute("""
+        CREATE TABLE IF NOT EXISTS solicitudes(
+          id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          usuario TEXT NOT NULL REFERENCES usuarios(usuario),
+          solicitud TEXT NOT NULL,
+          creado_en DOUBLE PRECISION NOT NULL
+        )
+      """)
+      conexion.commit()
+    except Exception:
+      conexion.rollback()
+      raise
+    finally:
+      conexion.close()
 
 def registrar_usuario(usuario):
   conexion = conectar()
