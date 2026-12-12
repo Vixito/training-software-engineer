@@ -36,5 +36,6 @@ run:
 		-e DATABASE_URL \
 		-e DB_PATH \
 		-e GEMINI_API_KEY \
+		-e OPENROUTER_API_KEY \
 		$(UV_IMAGE) \
 		sh -c 'uv run --locked uvicorn main:app --host 0.0.0.0 --port 8000 --reload'
