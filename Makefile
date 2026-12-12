@@ -31,7 +31,7 @@ test-postgres:
 
 # Iniciar FastAPI
 run:
-	doppler run -- docker run $(DOCKER_ARGS) \
+	doppler run --project training-software-engineer --config dev -- docker run $(DOCKER_ARGS) \
 		-e DATABASE_BACKEND \
 		-e DATABASE_URL \
 		-e DB_PATH \
