@@ -28,7 +28,7 @@ def preparar_db(tmp_path, monkeypatch):
   database.registrar_usuario("vixis")
   resultado = database.registrar_api_key("vixis", "Clave de prueba")
 
-  monkeypatch.setattr("test_main.HEADERS", {"X-API-KEY": resultado["api_key"]})
+  monkeypatch.setattr("test_main.HEADERS", {"X-API-Key": resultado["api_key"]})
 
 def test_estado_servicio():
   respuesta = client.get("/")
