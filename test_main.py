@@ -362,7 +362,7 @@ def test_registro_duplicado():
   assert primera_respuesta.status_code == 200
   assert segunda_respuesta.status_code == 409
 
-def test_gemini_ falla_y_openrouter_funciona():
+def test_gemini_falla_y_openrouter_funciona():
   def gemini_falla():
     raise GeminiProviderError()
   
