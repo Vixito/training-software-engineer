@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from main import app
+from main import app, gemini, openrouter
 import services, pytest, database, sqlite3, time, os, psycopg
 
 client = TestClient(app)
@@ -361,6 +361,33 @@ def test_registro_duplicado():
 
   assert primera_respuesta.status_code == 200
   assert segunda_respuesta.status_code == 409
+
+def test_gemini_ falla_y_openrouter_funciona():
+  def gemini_falla():
+    raise GeminiProviderError()
+  
+  monkeypatch.setattr(gemini, "generate", gemini_falla)
+  respuesta = client.post("/solicitudes", json={"usuario": "vixis", "solicitud": "Hola, AI Gateway"}, headers=HEADERS)
+  assert respuesta.status_code == 502
+  assert respuesta.json() == {
+    "detail": "Los proveedores de IA no pudieron procesar la solicitud."
+  }
+
+def test_gemini_y_openrouter_fallan():
+  def gemini_falla():
+    raise GeminiProviderError()
+
+  def openrouter_falla():
+    raise OpenRouterProviderError()
+    
+  monkeypatch.setattr(gemini, "generate", gemini_falla)
+  monkeypatch.setattr(openrouter, "generate", openrouter_falla)
+  respuesta = client.post("/solicitudes", json={"usuario": "vixis", "solicitud": "Hola, AI Gateway"}, headers=HEADERS)
+  assert respuesta.status_code == 502
+  assert respuesta.json() == {
+    "detail": "Los proveedores de IA no pudieron procesar la solicitud."
+  }
+    
 # ==============================================  
 API_KEY = "clave_de_prueba"
 HEADERS = {"X-API-Key": API_KEY}
