@@ -48,6 +48,14 @@ def excepcion_integridad():
   else:
     raise ValueError("DATABASE_BACKEND no válido")
 
+def excepcion_operacional():
+  if os.getenv("DATABASE_BACKEND") == "sqlite":
+    return sqlite3.OperationalError
+  elif os.getenv("DATABASE_BACKEND") == "postgres":
+    return psycopg.OperationalError
+  else:
+    raise ValueError("DATABASE_BACKEND no válido")
+
 def test_estado_servicio():
   respuesta = client.get("/")
 
@@ -140,7 +148,7 @@ def test_solicitudes_usuarios_distintos():
 
 def test_error_base_datos(monkeypatch):
   def historial_falso(usuario, order, limite, desplazamiento, desde):
-    raise sqlite3.OperationalError("Error simulado de SQLite")
+    raise excepcion_operacional()
 
   monkeypatch.setattr(database, "historial", historial_falso)
   respuesta = client.get("/usuarios/vixis/solicitudes", headers=HEADERS)
