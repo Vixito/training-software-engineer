@@ -383,7 +383,7 @@ def test_gemini_falla_y_openrouter_funciona(monkeypatch):
   assert respuesta.status_code == 200
   datos = respuesta.json()
   assert datos["choices"][0]["message"]["content"] == "Respuesta simulada de OpenRouter"
-  assert datos["choices"]["finish_reason"] == "stop"
+  assert datos["choices"][0]["finish_reason"] == "stop"
   assert datos["usage"] == {
     "prompt_tokens": 10,
     "completion_tokens": 20,
