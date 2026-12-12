@@ -132,11 +132,12 @@ def regeneracion_api_key(key_hash):
       
       cursor = conexion.execute("SELECT usuario, nombre FROM api_keys WHERE key_hash = ? AND revocado_en IS NULL", (key_hash,))
       buscador = cursor.fetchone()
-      usuario, nombre = buscador
       
       if buscador is None:
         conexion.rollback()
         return False
+
+      usuario, nombre = buscador
 
       cursor = conexion.execute("UPDATE api_keys SET revocado_en = ? WHERE key_hash = ? AND revocado_en IS NULL", (momento, key_hash))
 
@@ -160,11 +161,12 @@ def regeneracion_api_key(key_hash):
     try:
       cursor = conexion.execute("SELECT usuario, nombre FROM api_keys WHERE key_hash = %s AND revocado_en IS NULL FOR UPDATE", (key_hash,))
       buscador = cursor.fetchone()
-      usuario, nombre = buscador
 
       if buscador is None:
         conexion.rollback()
         return False
+
+      usuario, nombre = buscador
 
       cursor = conexion.execute("UPDATE api_keys SET revocado_en = %s WHERE key_hash = %s AND revocado_en IS NULL", (momento, key_hash))
 
