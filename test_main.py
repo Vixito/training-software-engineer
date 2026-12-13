@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProviderError
-import services, pytest, database, sqlite3, time, os, psycopg
+import services, pytest, database, sqlite3, time, os, psycopg, httpx, json
 
 client = TestClient(app)
 
@@ -55,6 +55,29 @@ def excepcion_operacional():
     return psycopg.OperationalError
   else:
     raise ValueError("DATABASE_BACKEND no válido")
+
+def handler(request):
+  assert request.method == "POST"
+  assert request.headers["Authorization"] == "Bearer test_api_key"
+
+  datos = json.loads(request.content)
+  assert datos["model"] == "ejemplo_modelo"
+
+  return httpx.Response(200, json={
+      "choices": [
+          {
+              "message": {
+                  "content": "zzz"
+              },
+              "finish_reason": "stop"
+          }
+      ],
+      "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 20,
+          "total_tokens": 30
+      }
+  })
 
 def test_estado_servicio():
   respuesta = client.get("/")
