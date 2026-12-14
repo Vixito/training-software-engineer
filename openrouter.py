@@ -6,6 +6,7 @@ class OpenRouterProviderError(Exception):
 class OpenRouterProvider:
     def __init__(self, transport=None):
         self.transport = transport
+        self.timeout = 10.0
 
     async def generate(self, messages, temperature=None, max_tokens=None):
         api_key = os.getenv("OPENROUTER_API_KEY")
@@ -31,7 +32,7 @@ class OpenRouterProvider:
         }
 
         try:
-            async with httpx.AsyncClient(transport=self.transport) as client:
+            async with httpx.AsyncClient(transport=self.transport, timeout=self.timeout) as client:
                 response = await client.post(
                     "https://openrouter.ai/api/v1/chat/completions",
                     headers=headers,
