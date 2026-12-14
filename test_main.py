@@ -390,24 +390,16 @@ def test_registro_duplicado():
 def test_gemini_falla_y_openrouter_funciona(monkeypatch):
   async def gemini_falla(model, messages, temperature, max_tokens):
     raise GeminiProviderError()
-
-  async def openrouter_responde(messages, temperature, max_tokens):
-    return {
-      "content": "Respuesta simulada de OpenRouter",
-      "usage": {
-          "prompt_tokens": 10,
-          "completion_tokens": 20,
-          "total_tokens": 30
-      },
-      "finish_reason": "stop"
-    }
   
+  monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
+  monkeypatch.setenv("OPENROUTER_MODEL", "ejemplo_modelo")
+  transport = httpx.MockTransport(handler)
   monkeypatch.setattr(gemini, "generate", gemini_falla)
-  monkeypatch.setattr(openrouter, "generate", openrouter_responde)
+  monkeypatch.setattr(openrouter, "transport", transport)
   respuesta = client.post("/v1/chat/completions", json={"model": "gemini-3.8-flash", "messages": [{"role": "user", "content": "Hola, AI Gateway"}], "temperature": 0.2, "max_tokens": 256, "stream": False}, headers=HEADERS)
   assert respuesta.status_code == 200
   datos = respuesta.json()
-  assert datos["choices"][0]["message"]["content"] == "Respuesta simulada de OpenRouter"
+  assert datos["choices"][0]["message"]["content"] == "zzz"
   assert datos["choices"][0]["finish_reason"] == "stop"
   assert datos["usage"] == {
     "prompt_tokens": 10,
