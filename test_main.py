@@ -86,7 +86,7 @@ def handler_timeout(request):
   assert request.headers["Authorization"] == "Bearer test_api_key"
   datos = json.loads(request.content)
   assert datos["model"] == "otro_ejemplo_de_modelo"
-  return httpx.ReadTimeout("Respuesta después de timeout")
+  raise httpx.ReadTimeout("Respuesta después de timeout")
 
 def test_estado_servicio():
   respuesta = client.get("/")
