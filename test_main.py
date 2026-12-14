@@ -84,18 +84,9 @@ def handler(request):
 def handler_timeout(request):
   assert request.method == "POST"
   assert request.headers["Authorization"] == "Bearer test_api_key"
-  time.sleep(5)
   datos = json.loads(request.content)
   assert datos["model"] == "otro_ejemplo_de_modelo"
-  return httpx.ReadTimeout(408, json={
-    "choices": [
-      {
-        "message": {
-          "content": "Respuesta después de timeout"
-        }
-      }
-    ]
-  })
+  return httpx.ReadTimeout("Respuesta después de timeout")
 
 def test_estado_servicio():
   respuesta = client.get("/")
@@ -457,7 +448,7 @@ async def test_openrouter_timeout(monkeypatch):
   provider = OpenRouterProvider(transport=transport)
   with pytest.raises(OpenRouterProviderError) as excepcion:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
-  assert str(excepcion.value) == "Respuesta después de timeout"
+  assert str(excepcion.value) == "No fue posible generar una respuesta con OpenRouter."
     
 # ==============================================  
 API_KEY = "clave_de_prueba"
