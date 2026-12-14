@@ -62,3 +62,9 @@ class OpenRouterProvider:
             raise
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
             raise OpenRouterProviderError("No fue posible generar una respuesta con OpenRouter.") from error
+        except httpx.HTTPStatusError as exception:
+            if exception.response.status_code == 429:
+                raise OpenRouterProviderError("Se excedio el límite de peticiones a OpenRouter.") from exception
+            if exception.response.status_code in (500, 503):
+                raise OpenRouterProviderError("OpenRouter devolvió un error interno.") from exception
+            
