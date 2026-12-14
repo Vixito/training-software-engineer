@@ -421,7 +421,7 @@ def test_gemini_falla_y_openrouter_funciona(monkeypatch):
     "total_tokens": 30
   }
 
-def test_gemini_y_openrouter_fallan(monkeypatch):
+def test_gemini_y_openrouter_falla(monkeypatch):
   async def gemini_falla(model, messages, temperature, max_tokens):
     raise GeminiProviderError()
 
