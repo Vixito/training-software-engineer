@@ -430,6 +430,7 @@ def test_gemini_y_openrouter_fallan(monkeypatch):
     "detail": "Los proveedores de IA no pudieron procesar la solicitud."
   }
 
+@pytest.mark.anyio
 async def test_openrouter_responde_correctamente(monkeypatch):
   monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
   monkeypatch.setenv("OPENROUTER_MODEL", "ejemplo_modelo")
