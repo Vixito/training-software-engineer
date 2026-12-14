@@ -88,6 +88,13 @@ def handler_timeout(request):
   assert datos["model"] == "otro_ejemplo_de_modelo"
   raise httpx.ReadTimeout("Respuesta después de timeout")
 
+def handler_error(request):
+  assert request.method == "POST"
+  assert request.headers["Authorization"] == "Bearer test_api_key"
+  datos = json.loads(request.content)
+  assert datos["model"] == "modelo_con_error"
+  return httpx.Response(429, json={})
+
 def test_estado_servicio():
   respuesta = client.get("/")
 
@@ -446,6 +453,16 @@ async def test_openrouter_timeout(monkeypatch):
   monkeypatch.setenv("OPENROUTER_MODEL", "otro_ejemplo_de_modelo")
   transport = httpx.MockTransport(handler_timeout)
   provider = OpenRouterProvider(transport=transport, timeout=20.0)
+  with pytest.raises(OpenRouterProviderError) as excepcion:
+    await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
+  assert str(excepcion.value) == "No fue posible generar una respuesta con OpenRouter."
+
+@pytest.mark.anyio
+async def test_openrouter_error_genera_providerError(monkeypatch):
+  monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
+  monkeypatch.setenv("OPENROUTER_MODEL", "otro_ejemplo_de_modelo")
+  transport = httpx.MockTransport(handler_error)
+  provider = OpenRouterProvider(transport=transport, timeout=10.0)
   with pytest.raises(OpenRouterProviderError) as excepcion:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
   assert str(excepcion.value) == "No fue posible generar una respuesta con OpenRouter."
