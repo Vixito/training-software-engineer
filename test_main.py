@@ -460,12 +460,12 @@ async def test_openrouter_timeout(monkeypatch):
 @pytest.mark.anyio
 async def test_openrouter_error_genera_provider_error(monkeypatch):
   monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
-  monkeypatch.setenv("OPENROUTER_MODEL", "otro_ejemplo_de_modelo")
+  monkeypatch.setenv("OPENROUTER_MODEL", "modelo_con_error")
   transport = httpx.MockTransport(handler_error)
   provider = OpenRouterProvider(transport=transport, timeout=10.0)
   with pytest.raises(OpenRouterProviderError) as excepcion:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
-  assert str(excepcion.value) == "No fue posible generar una respuesta con OpenRouter."
+  assert str(excepcion.value) == "Se excedio el límite de peticiones a OpenRouter."
     
 # ==============================================  
 API_KEY = "clave_de_prueba"
