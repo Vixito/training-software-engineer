@@ -458,7 +458,7 @@ async def test_openrouter_timeout(monkeypatch):
   assert str(excepcion.value) == "No fue posible generar una respuesta con OpenRouter."
 
 @pytest.mark.anyio
-async def test_openrouter_error_genera_providerError(monkeypatch):
+async def test_openrouter_error_genera_provider_error(monkeypatch):
   monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
   monkeypatch.setenv("OPENROUTER_MODEL", "otro_ejemplo_de_modelo")
   transport = httpx.MockTransport(handler_error)
