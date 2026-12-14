@@ -4,9 +4,9 @@ class OpenRouterProviderError(Exception):
     pass
 
 class OpenRouterProvider:
-    def __init__(self, transport=None):
+    def __init__(self, transport=None, timeout=10.0):
         self.transport = transport
-        self.timeout = 10.0
+        self.timeout = timeout
 
     async def generate(self, messages, temperature=None, max_tokens=None):
         api_key = os.getenv("OPENROUTER_API_KEY")
