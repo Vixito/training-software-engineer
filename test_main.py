@@ -445,7 +445,7 @@ async def test_openrouter_timeout(monkeypatch):
   monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
   monkeypatch.setenv("OPENROUTER_MODEL", "otro_ejemplo_de_modelo")
   transport = httpx.MockTransport(handler_timeout)
-  provider = OpenRouterProvider(transport=transport)
+  provider = OpenRouterProvider(transport=transport, timeout=20.0)
   with pytest.raises(OpenRouterProviderError) as excepcion:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
   assert str(excepcion.value) == "No fue posible generar una respuesta con OpenRouter."
