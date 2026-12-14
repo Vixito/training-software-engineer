@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProviderError
 import services, pytest, database, sqlite3, time, os, psycopg, httpx, json
+from openrouter import OpenRouterProvider, OpenRouterProviderError
+from models import ChatMessage
 
 client = TestClient(app)
 
@@ -427,6 +429,16 @@ def test_gemini_y_openrouter_fallan(monkeypatch):
   assert respuesta.json() == {
     "detail": "Los proveedores de IA no pudieron procesar la solicitud."
   }
+
+async def test_openrouter_responde_correctamente(monkeypatch):
+  monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
+  monkeypatch.setenv("OPENROUTER_MODEL", "ejemplo_modelo")
+  transport = httpx.MockTransport(handler)
+  provider = OpenRouterProvider(transport=transport)
+  resultado = await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
+  assert resultado["usage"]["prompt_tokens"] == 10
+  assert resultado["usage"]["completion_tokens"] == 20
+  assert resultado["usage"]["total_tokens"] == 30
     
 # ==============================================  
 API_KEY = "clave_de_prueba"
