@@ -93,6 +93,8 @@ def handler_error(request):
   assert request.headers["Authorization"] == "Bearer test_api_key"
   datos = json.loads(request.content)
   assert datos["model"] == "modelo_con_error"
+  if datos["model"] == "otro_modelo_con_error":
+    return httpx.Response(400, json=[])
   return httpx.Response(429, json={})
 
 def test_estado_servicio():
@@ -466,6 +468,8 @@ async def test_openrouter_error_genera_provider_error(monkeypatch):
   with pytest.raises(OpenRouterProviderError) as excepcion:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
   assert str(excepcion.value) == "Se excedio el límite de peticiones a OpenRouter."
+  if monkeypatch.setenv("OPENROUTER_MODEL", "otro_modelo_con_error"):
+    assert str(excepcion.value) == "Error: 400 Bad Request"
     
 # ==============================================  
 API_KEY = "clave_de_prueba"
