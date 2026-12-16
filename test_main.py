@@ -468,6 +468,10 @@ async def test_openrouter_error_genera_provider_error(monkeypatch):
   with pytest.raises(OpenRouterProviderError) as excepcion:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
   assert str(excepcion.value) == "Se excedio el límite de peticiones a OpenRouter."
+  monkeypatch.setenv("OPENROUTER_MODEL", "otro_modelo_con_error")
+  with pytest.raises(OpenRouterProviderError) as excepcion:
+    await provider.generate(messages=[ChatMessage(role="user", content="zzz...")], temperature=0.2, max_tokens=256)
+  assert str(excepcion.value) == "Error: 400 Bad Request"
     
 # ==============================================  
 API_KEY = "clave_de_prueba"
