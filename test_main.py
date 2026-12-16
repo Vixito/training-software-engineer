@@ -95,7 +95,7 @@ def handler_error(request):
   if datos["model"] == "modelo_con_error":
     return httpx.Response(429, json={})
   else:
-    return httpx.Response(420, json={})
+    return httpx.Response(400, json={})
 
 def test_estado_servicio():
   respuesta = client.get("/")
