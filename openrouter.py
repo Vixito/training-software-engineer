@@ -65,6 +65,8 @@ class OpenRouterProvider:
                 raise OpenRouterProviderError("Se excedio el límite de peticiones a OpenRouter.") from exception
             if exception.response.status_code in (500, 503):
                 raise OpenRouterProviderError("OpenRouter devolvió un error interno.") from exception
+            else:
+                raise OpenRouterProviderError(f"Error: {exception.response.status_code} {exception.response.text}") from exception
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
             raise OpenRouterProviderError("No fue posible generar una respuesta con OpenRouter.") from error
             
