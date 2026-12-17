@@ -1,7 +1,11 @@
 import os, httpx
 
 class OpenRouterProviderError(Exception):
-    pass
+    def __init__(self, message: str, status_code: int | None = None, retry_after: float | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.retry_after = retry_after
+
 
 class OpenRouterProvider:
     def __init__(self, transport=None, timeout=10.0):
@@ -61,12 +65,21 @@ class OpenRouterProvider:
         except OpenRouterProviderError:
             raise
         except httpx.HTTPStatusError as exception:
-            if exception.response.status_code == 429:
+            status_code = exception.response.status_code
+            retry_after = exception.response.headers.get("Retry-After")
+
+            if retry_after is not None:
+                try:
+                    retry_after = float(retry_after)
+                except ValueError:
+                    retry_after = None
+
+            if status_code == 429:
                 raise OpenRouterProviderError("Se excedio el límite de peticiones a OpenRouter.") from exception
-            if exception.response.status_code in (500, 503):
+            if status_code in (500, 503):
                 raise OpenRouterProviderError("OpenRouter devolvió un error interno.") from exception
             else:
-                raise OpenRouterProviderError(f"Error: {exception.response.status_code} {exception.response.text}") from exception
+                raise OpenRouterProviderError(f"Error: {status_code} {exception.response.text}", status_code, retry_after) from exception
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
             raise OpenRouterProviderError("No fue posible generar una respuesta con OpenRouter.") from error
             
