@@ -405,7 +405,7 @@ def test_registro_duplicado():
 
 def test_gemini_falla_y_openrouter_funciona(monkeypatch):
   async def gemini_falla(model, messages, temperature, max_tokens):
-    raise GeminiProviderError()
+    raise GeminiProviderError("No fue posible generar una respuesta con Gemini.")
   
   monkeypatch.setenv("OPENROUTER_API_KEY", "test_api_key")
   monkeypatch.setenv("OPENROUTER_MODEL", "ejemplo_modelo")
@@ -425,7 +425,7 @@ def test_gemini_falla_y_openrouter_funciona(monkeypatch):
 
 def test_gemini_y_openrouter_falla(monkeypatch):
   async def gemini_falla(model, messages, temperature, max_tokens):
-    raise GeminiProviderError()
+    raise GeminiProviderError("No fue posible generar una respuesta con Gemini.")
 
   async def openrouter_falla(messages, temperature, max_tokens):
     raise OpenRouterProviderError("OpenRouter también falló")

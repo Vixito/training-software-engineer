@@ -65,7 +65,7 @@ class OpenRouterProvider:
         except OpenRouterProviderError:
             raise
         except httpx.TimeoutException as exception:
-            raise OpenRouterProviderError("Se excedio el límite de tiempo para la petición a OpenRouter.", retryable=True, retry_after=None) from exception
+            raise OpenRouterProviderError("No fue posible generar una respuesta con OpenRouter.", retryable=True, retry_after=None) from exception
         except httpx.HTTPStatusError as exception:
             status_code = exception.response.status_code
             retry_after = exception.response.headers.get("Retry-After")
