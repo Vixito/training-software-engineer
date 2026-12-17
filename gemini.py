@@ -68,16 +68,17 @@ class GeminiProvider:
       }
 
     except errors.APIError as error:
+      retry_after = error.response.headers.get("Retry-After")
       if retry_after is not None:
         try:
             retry_after = float(retry_after)
         except ValueError:
             retry_after = None
       if error.code == 429:
-        raise GeminiProviderError("Se excedio el límite de peticiones a Gemini.", retryable=True, status_code=error.code, retry_after=error.response.headers.get("Retry-After")) from error
+        raise GeminiProviderError("Se excedio el límite de peticiones a Gemini.", retryable=True, status_code=error.code, retry_after=retry_after) from error
       elif error.code in [500, 503]:
-        raise GeminiProviderError("Gemini devolvió un error interno.", retryable=True, status_code=error.code, retry_after=error.response.headers.get("Retry-After")) from error
+        raise GeminiProviderError("Gemini devolvió un error interno.", retryable=True, status_code=error.code, retry_after=retry_after) from error
       else:
-        raise GeminiProviderError(f"Error: {error.code} {error.response.text}", retryable=False, status_code=error.code, retry_after=None) from error
+        raise GeminiProviderError(f"Error: {error.code if error.code else 'Unknown code'} {error.response.text if error.response else 'Unknown message'}", retryable=False, status_code=error.code, retry_after=None) from error
     except Exception as error:
       raise GeminiProviderError("No fue posible generar una respuesta con Gemini.") from error
