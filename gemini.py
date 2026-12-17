@@ -3,7 +3,11 @@ from google import genai
 from google.genai import types
 
 class GeminiProviderError(Exception):
-  pass
+  def __init__(self, message: str, status_code: int | None = None, retryable: bool, retry_after: float | None = None):
+    super().__init__(message)
+    self.status_code = status_code
+    self.retryable = retryable
+    self.retry_after = retry_after
 
 class GeminiProvider:
   async def generate(self, model, messages, temperature=None, max_tokens=None):
