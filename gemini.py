@@ -1,11 +1,11 @@
 import os
 from google import genai
-from google.genai import types
+from google.genai import types, errors
 
 class GeminiProviderError(Exception):
-  def __init__(self, message: str, status_code: int | None = None, retryable: bool = False, retry_after: float | None = None):
+  def __init__(self, message: str, code: int | None = None, retryable: bool = False, retry_after: float | None = None):
     super().__init__(message)
-    self.status_code = status_code
+    self.code = code
     self.retryable = retryable
     self.retry_after = retry_after
 
@@ -69,3 +69,15 @@ class GeminiProvider:
 
     except Exception as error:
       raise GeminiProviderError("No fue posible generar una respuesta con Gemini.") from error
+    except errors.APIError as error:
+      if retry_after is not None:
+        try:
+            retry_after = float(retry_after)
+        except ValueError:
+            retry_after = None
+      if error.code == 429:
+        raise GeminiProviderError("Se excedio el límite de peticiones a Gemini.", retryable=True, code=error.code, retry_after=error.retry_after) from error
+      elif error.code in [500, 503]:
+        raise GeminiProviderError("Gemini devolvió un error interno.", retryable=True, code=error.code, retry_after=error.retry_after) from error
+      else:
+        raise GeminiProviderError(f"Error: {error.code} {error.response.text}", retryable=False, code=error.code, retry_after=None) from error
