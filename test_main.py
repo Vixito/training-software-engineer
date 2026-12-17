@@ -93,7 +93,7 @@ def handler_error(request):
   assert request.headers["Authorization"] == "Bearer test_api_key"
   datos = json.loads(request.content)
   if datos["model"] == "modelo_con_error":
-    return httpx.Response(429, json={})
+    return httpx.Response(429, json={}, headers={"retry-after": "60"})
   else:
     return httpx.Response(400, json={})
 
@@ -465,13 +465,17 @@ async def test_openrouter_error_genera_provider_error(monkeypatch):
   monkeypatch.setenv("OPENROUTER_MODEL", "modelo_con_error")
   transport = httpx.MockTransport(handler_error)
   provider = OpenRouterProvider(transport=transport, timeout=10.0)
-  with pytest.raises(OpenRouterProviderError) as excepcion:
+
+  with pytest.raises(OpenRouterProviderError) as exception:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz")], temperature=0.2, max_tokens=256)
-  assert str(excepcion.value) == "Se excedio el límite de peticiones a OpenRouter."
+  assert str(exception.value) == "Se excedio el límite de peticiones a OpenRouter."
+  assert exception.value.status_code == 429
+  assert exception.value.retry_after == 60.0
+
   monkeypatch.setenv("OPENROUTER_MODEL", "otro_modelo_con_error")
-  with pytest.raises(OpenRouterProviderError) as excepcion:
+  with pytest.raises(OpenRouterProviderError) as exception:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz...")], temperature=0.2, max_tokens=256)
-  assert str(excepcion.value) == "Error: 400 {}"
+  assert str(exception.value) == "Error: 400 {}"
     
 # ==============================================  
 API_KEY = "clave_de_prueba"
