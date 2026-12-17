@@ -75,11 +75,11 @@ class OpenRouterProvider:
                     retry_after = None
 
             if status_code == 429:
-                raise OpenRouterProviderError("Se excedio el límite de peticiones a OpenRouter.") from exception
+                raise OpenRouterProviderError("Se excedio el límite de peticiones a OpenRouter.", status_code=status_code, retry_after=retry_after) from exception
             if status_code in (500, 503):
-                raise OpenRouterProviderError("OpenRouter devolvió un error interno.") from exception
+                raise OpenRouterProviderError("OpenRouter devolvió un error interno.", status_code=status_code) from exception
             else:
-                raise OpenRouterProviderError(f"Error: {status_code} {exception.response.text}", status_code, retry_after) from exception
+                raise OpenRouterProviderError(f"Error: {status_code} {exception.response.text}", status_code=status_code, retry_after=retry_after) from exception
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
             raise OpenRouterProviderError("No fue posible generar una respuesta con OpenRouter.") from error
             
