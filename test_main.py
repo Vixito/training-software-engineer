@@ -476,6 +476,8 @@ async def test_openrouter_error_genera_provider_error(monkeypatch):
   with pytest.raises(OpenRouterProviderError) as exception:
     await provider.generate(messages=[ChatMessage(role="user", content="zzz...")], temperature=0.2, max_tokens=256)
   assert str(exception.value) == "Error: 400 {}"
+  assert exception.value.status_code == 400
+  assert exception.value.retry_after is None
     
 # ==============================================  
 API_KEY = "clave_de_prueba"
