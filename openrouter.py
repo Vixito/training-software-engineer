@@ -7,7 +7,6 @@ class OpenRouterProviderError(Exception):
         self.retryable = retryable
         self.retry_after = retry_after
 
-
 class OpenRouterProvider:
     def __init__(self, transport=None, timeout=10.0):
         self.transport = transport
