@@ -68,10 +68,9 @@ class GeminiProvider:
       }
 
     except errors.APIError as error:
-      retry_after = error.response.headers.get("Retry-After")
-      if retry_after is not None:
+      if error.response.headers.get("Retry-After") is not None:
         try:
-            retry_after = float(retry_after)
+            retry_after = float(error.response.headers.get("Retry-After"))
         except ValueError:
             retry_after = None
       if error.code == 429:
