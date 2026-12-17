@@ -62,12 +62,10 @@ class OpenRouterProvider:
                 },
                 "finish_reason": choice.get("finish_reason")
             }
-        except OpenRouterProviderError as exception:
-            if exception.status_code in (429, 500, 503) or isinstance(exception, httpx.TimeoutException):
-                exception.retryable = True
-            else:
-                exception.retryable = False
+        except OpenRouterProviderError:
             raise
+        except httpx.TimeoutException:
+            raise OpenRouterProviderError("Se excedio el límite de tiempo para la petición a OpenRouter.", retryable=True, retry_after=self.timeout) from exception
         except httpx.HTTPStatusError as exception:
             status_code = exception.response.status_code
             retry_after = exception.response.headers.get("Retry-After")
@@ -79,11 +77,11 @@ class OpenRouterProvider:
                     retry_after = None
 
             if status_code == 429:
-                raise OpenRouterProviderError("Se excedio el límite de peticiones a OpenRouter.", status_code=status_code, retry_after=retry_after, retryable=retryable) from exception
+                raise OpenRouterProviderError("Se excedio el límite de peticiones a OpenRouter.", retryable=True, status_code=status_code, retry_after=retry_after) from exception
             if status_code in (500, 503):
-                raise OpenRouterProviderError("OpenRouter devolvió un error interno.", status_code=status_code, retry_after=retry_after, retryable=retryable) from exception
+                raise OpenRouterProviderError("OpenRouter devolvió un error interno.", retryable=True, status_code=status_code, retry_after=retry_after) from exception
             else:
-                raise OpenRouterProviderError(f"Error: {status_code} {exception.response.text}", status_code=status_code, retry_after=retry_after) from exception
+                raise OpenRouterProviderError(f"Error: {status_code} {exception.response.text}", status_code=status_code, retry_after=retry_after, retryable=False) from exception
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
             raise OpenRouterProviderError("No fue posible generar una respuesta con OpenRouter.") from error
             
