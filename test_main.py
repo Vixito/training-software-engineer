@@ -428,7 +428,7 @@ def test_gemini_y_openrouter_falla(monkeypatch):
     raise GeminiProviderError()
 
   async def openrouter_falla(messages, temperature, max_tokens):
-    raise OpenRouterProviderError()
+    raise OpenRouterProviderError("OpenRouter también falló")
     
   monkeypatch.setattr(gemini, "generate", gemini_falla)
   monkeypatch.setattr(openrouter, "generate", openrouter_falla)
