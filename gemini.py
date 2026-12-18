@@ -68,11 +68,15 @@ class GeminiProvider:
       }
 
     except errors.APIError as error:
-      if error.response.headers.get("Retry-After") is not None:
-        try:
+      retry_after = None
+
+      if error.response:
+        if error.response.headers.get("Retry-After") is not None:
+          try:
             retry_after = float(error.response.headers.get("Retry-After"))
-        except ValueError:
+          except ValueError:
             retry_after = None
+            
       if error.code == 429:
         raise GeminiProviderError("Se excedio el límite de peticiones a Gemini.", retryable=True, status_code=error.code, retry_after=retry_after) from error
       elif error.code in [500, 503]:
