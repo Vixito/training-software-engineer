@@ -83,5 +83,7 @@ class GeminiProvider:
         raise GeminiProviderError("Gemini devolvió un error interno.", retryable=True, status_code=error.code, retry_after=retry_after) from error
       else:
         raise GeminiProviderError(f"Error: {error.code if error.code else 'Unknown code'} {error.response.text if error.response else 'Unknown message'}", retryable=False, status_code=error.code, retry_after=None) from error
+    except httpx2.TimeoutException as error:
+      raise GeminiProviderError("El proveedor de IA no respondió a tiempo.", retryable=True, status_code=None, retry_after=None) from error
     except Exception as error:
       raise GeminiProviderError("No fue posible generar una respuesta con Gemini.") from error
