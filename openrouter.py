@@ -1,6 +1,7 @@
 import os, httpx
+from provider_errors import ProviderError
 
-class OpenRouterProviderError(Exception):
+class OpenRouterProviderError(ProviderError):
     def __init__(self, message: str, status_code: int | None = None, retryable: bool = False, retry_after: float | None = None):
         super().__init__(message)
         self.status_code = status_code

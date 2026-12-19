@@ -10,6 +10,7 @@ import time
 import uuid
 from gemini import GeminiProvider, GeminiProviderError
 from openrouter import OpenRouterProvider, OpenRouterProviderError
+from provider_errors import ProviderError
 
 # INICIO DE LA APLICACIÓN
 logging.basicConfig(
@@ -141,23 +142,33 @@ async def chat_completions(datos: ChatCompletionRequest, clave: dict = Depends(v
   if not resultado:
     raise HTTPException(status_code=429, detail="Demasiadas solicitudes en un lapso de 60 segundos.")
 
+  def retry_provider(operacion, max_intentos=3):
+    for _ in range(max_intentos):
+      try:
+        return operacion()
+      except ProviderError as error:
+        if error.retryable:
+          continue
+        raise
+    raise ProviderError("No fue posible generar una respuesta.", status_code=503)
+
   try:
-    respuesta = await gemini.generate(
+    respuesta = await retry_provider(lambda: gemini.generate(
       model=datos.model,
       messages=datos.messages,
       temperature=datos.temperature,
       max_tokens=datos.max_tokens
-    )
+    ))
 
   except GeminiProviderError as error:
     logging.warning("Gemini falló. Intentando OpenRouter: %s", error)
 
     try:
-      respuesta = await openrouter.generate(
+      respuesta = await retry_provider(lambda: openrouter.generate(
         messages=datos.messages,
         temperature=datos.temperature,
         max_tokens=datos.max_tokens
-      )
+      ))
     except OpenRouterProviderError:
       logging.exception("Gemini y OpenRouter fallaron.")
       raise HTTPException(status_code=502, detail="Los proveedores de IA no pudieron procesar la solicitud.")
