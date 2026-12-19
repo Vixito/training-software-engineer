@@ -83,6 +83,17 @@ def verificar_api_key(api_key: str | None = Header(default=None, alias="X-Api-Ke
 
   return clave
 
+async def retry_provider(operacion, max_intentos=3):
+    ultimo_error = None
+    for _ in range(max_intentos):
+      try:
+        return await operacion()
+      except ProviderError as error:
+        ultimo_error = error
+        if not error.retryable:
+          raise
+    raise ultimo_error
+
 # ENDPOINTS
 @app.get("/")
 async def root():
@@ -141,17 +152,6 @@ async def chat_completions(datos: ChatCompletionRequest, clave: dict = Depends(v
   resultado = verificar_limite(clave["usuario"], "[chat completion]")
   if not resultado:
     raise HTTPException(status_code=429, detail="Demasiadas solicitudes en un lapso de 60 segundos.")
-
-  async def retry_provider(operacion, max_intentos=3):
-    ultimo_error = None
-    for _ in range(max_intentos):
-      try:
-        return await operacion()
-      except ProviderError as error:
-        ultimo_error = error
-        if not error. retryable:
-          raise
-    raise ultimo_error
 
   try:
     respuesta = await retry_provider(lambda: gemini.generate(
