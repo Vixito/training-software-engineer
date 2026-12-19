@@ -142,10 +142,10 @@ async def chat_completions(datos: ChatCompletionRequest, clave: dict = Depends(v
   if not resultado:
     raise HTTPException(status_code=429, detail="Demasiadas solicitudes en un lapso de 60 segundos.")
 
-  def retry_provider(operacion, max_intentos=3):
+  async def retry_provider(operacion, max_intentos=3):
     for _ in range(max_intentos):
       try:
-        return operacion()
+        return await operacion()
       except ProviderError as error:
         if error.retryable:
           continue

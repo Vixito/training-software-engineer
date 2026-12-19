@@ -5,10 +5,7 @@ from provider_errors import ProviderError
 
 class GeminiProviderError(ProviderError):
   def __init__(self, message: str, status_code: int | None = None, retryable: bool = False, retry_after: float | None = None):
-    super().__init__(message)
-    self.status_code = status_code
-    self.retryable = retryable
-    self.retry_after = retry_after
+    super().__init__(message, status_code, retryable, retry_after)
 
 class GeminiProvider:
   async def generate(self, model, messages, temperature=None, max_tokens=None):
