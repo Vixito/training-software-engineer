@@ -143,14 +143,15 @@ async def chat_completions(datos: ChatCompletionRequest, clave: dict = Depends(v
     raise HTTPException(status_code=429, detail="Demasiadas solicitudes en un lapso de 60 segundos.")
 
   async def retry_provider(operacion, max_intentos=3):
+    ultimo_error = None
     for _ in range(max_intentos):
       try:
         return await operacion()
       except ProviderError as error:
-        if error.retryable:
-          continue
-        raise
-    raise ProviderError("No fue posible generar una respuesta.", status_code=503)
+        ultimo_error = error
+        if not error. retryable:
+          raise
+    raise ultimo_error
 
   try:
     respuesta = await retry_provider(lambda: gemini.generate(
