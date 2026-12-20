@@ -86,13 +86,14 @@ def verificar_api_key(api_key: str | None = Header(default=None, alias="X-Api-Ke
 
 async def retry_provider(operacion, max_intentos=3):
     ultimo_error = None
-    for _ in range(max_intentos):
+    for espera in range(max_intentos):
       try:
         return await operacion()
       except ProviderError as error:
         ultimo_error = error
         if not error.retryable:
           raise
+        await asyncio.sleep(1 * (2 ** espera))
     raise ultimo_error
 
 # ENDPOINTS
