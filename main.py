@@ -8,6 +8,7 @@ from typing import Literal
 import database, sqlite3, logging, psycopg
 import time
 import uuid
+import asyncio
 from gemini import GeminiProvider, GeminiProviderError
 from openrouter import OpenRouterProvider, OpenRouterProviderError
 from provider_errors import ProviderError
