@@ -92,6 +92,7 @@ async def retry_provider(operacion, max_intentos=3):
       except ProviderError as error:
         ultimo_error = error
         if not error.retryable:
+          asyncio.sleep()
           raise
         await asyncio.sleep(1 * (2 ** (intento)))
     raise ultimo_error
