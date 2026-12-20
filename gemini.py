@@ -38,10 +38,12 @@ class GeminiProvider:
 
     try:
       async with genai.Client(api_key=api_key).aio as client:
+        http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1))
         response = await client.models.generate_content(
           model=model,
           contents=contents,
-          config=config
+          config=config,
+          http_options=http_options
         )
 
       usage = response.usage_metadata
