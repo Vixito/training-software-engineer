@@ -100,7 +100,7 @@ async def retry_provider(operacion, max_intentos=3):
             if error.retry_after > 30:
               raise
             await asyncio.sleep(error.retry_after)
-    raise
+    raise ultimo_error
 # ENDPOINTS
 @app.get("/")
 async def root():
