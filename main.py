@@ -93,8 +93,11 @@ async def retry_provider(operacion, max_intentos=3):
         ultimo_error = error
         if not error.retryable:
           raise
-        if intento < max_intentos - 1:
-          await asyncio.sleep(1 * (2 ** intento))
+        if error.retry_after is None:
+          if intento < max_intentos - 1:
+            await asyncio.sleep(1 * (2 ** intento))
+        else:
+          await asyncio.sleep(error.retry_after)
     raise ultimo_error
 
 # ENDPOINTS
