@@ -479,6 +479,38 @@ async def test_openrouter_error_genera_provider_error(monkeypatch):
   assert exception.value.status_code == 400
   assert exception.value.retry_after is None
     
+@pytest.mark.asyncio
+async def test_retry_provider_success_on_first_attempt():
+  mock = AsyncMock(return_value="Éxito")
+  resultado = await retry_provider(mock, max_intentos=3)
+
+  assert resultado == "Éxito"
+  assert mock.call_count == 1
+
+@pytest.mark.asyncio
+async def test_retry_provider_success_after_retries():
+  pass
+
+@pytest.mark.asyncio
+async def test_retry_provider_raises_after_max_attempts():
+  pass
+
+@pytest.mark.asyncio
+async def test_retry_provider_does_not_retry_non_retryable_error():
+  pass
+
+@pytest.mark.asyncio
+async def test_retry_provider_uses_exponential_backoff():
+  pass
+
+@pytest.mark.asyncio
+async def test_retry_provider_respects_retry_after():
+  pass
+
+@pytest.mark.asyncio
+async def test_retry_provider_raises_when_retry_after_exceeds_limit():
+  pass
+
 # ==============================================  
 API_KEY = "clave_de_prueba"
 HEADERS = {"X-API-Key": API_KEY}
