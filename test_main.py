@@ -1,8 +1,10 @@
 from fastapi.testclient import TestClient
-from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProviderError
+from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProviderError, retry_provider
 import services, pytest, database, sqlite3, time, os, psycopg, httpx, json
 from openrouter import OpenRouterProvider, OpenRouterProviderError
 from models import ChatMessage
+from unittest.mock import AsyncMock
+from provider_errors import ProviderError
 
 client = TestClient(app)
 
@@ -479,7 +481,7 @@ async def test_openrouter_error_genera_provider_error(monkeypatch):
   assert exception.value.status_code == 400
   assert exception.value.retry_after is None
     
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_retry_provider_success_on_first_attempt():
   mock = AsyncMock(return_value="Éxito")
   resultado = await retry_provider(mock, max_intentos=3)
@@ -487,31 +489,31 @@ async def test_retry_provider_success_on_first_attempt():
   assert resultado == "Éxito"
   assert mock.call_count == 1
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_retry_provider_success_after_retries():
-  mock = AsyncMock(side_effect=[RetryableProviderError("Error Retryable"), RetryableProviderError("Error Retryable"), "Éxito"])
+  mock = AsyncMock(side_effect=[ProviderError("Error Retryable"), ProviderError("Error Retryable"), "Éxito"])
   resultado = await retry_provider(mock, max_intentos=3)
 
   assert resultado == "Éxito"
   assert mock.call_count == 3
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_retry_provider_raises_after_max_attempts():
   pass
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_retry_provider_does_not_retry_non_retryable_error():
   pass
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_retry_provider_uses_exponential_backoff():
   pass
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_retry_provider_respects_retry_after():
   pass
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_retry_provider_raises_when_retry_after_exceeds_limit():
   pass
 
