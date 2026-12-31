@@ -489,7 +489,11 @@ async def test_retry_provider_success_on_first_attempt():
 
 @pytest.mark.asyncio
 async def test_retry_provider_success_after_retries():
-  pass
+  mock = AsyncMock(side_effect=[RetryableProviderError("Error Retryable"), RetryableProviderError("Error Retryable"), "Éxito"])
+  resultado = await retry_provider(mock, max_intentos=3)
+
+  assert resultado == "Éxito"
+  assert mock.call_count == 3
 
 @pytest.mark.asyncio
 async def test_retry_provider_raises_after_max_attempts():
