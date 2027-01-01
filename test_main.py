@@ -499,7 +499,7 @@ async def test_retry_provider_success_after_retries():
 
 @pytest.mark.anyio
 async def test_retry_provider_raises_after_max_attempts():
-  mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True), ProviderError("Error Retryable", retryable=True), ProviderError("Error Noretryable", retryable=False)])
+  mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True), ProviderError("Error Retryable", retryable=True), ProviderError("Error Noretryable", retryable=True)])
   resultado = await retry_provider(mock, max_intentos=3)
 
   assert resultado == "Error Noretryable"
@@ -507,10 +507,11 @@ async def test_retry_provider_raises_after_max_attempts():
 
 @pytest.mark.anyio
 async def test_retry_provider_does_not_retry_non_retryable_error():
-  mock = AsyncMock(side_effect=[ProviderError("Error Noretryable")])
-  resultado = await retry_provider(mock, max_intentos=3)
+  with pytest.raises(ProviderError("Error de no intentos")) as exception:
+    mock = AsyncMock(side_effect=[ProviderError("Error No-retryable", retryable=False)])
+    resultado = await retry_provider(mock, max_intentos=3)
 
-  assert resultado == "Error Noretryable"
+  assert str(exception.value) == "Error de no intentos"
   assert mock.call_count == 1
 
 @pytest.mark.anyio
