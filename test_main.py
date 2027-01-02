@@ -623,7 +623,7 @@ async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(
 
   mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=1.5), "Éxito"])
   resultado = await retry_provider(mock, max_intentos=3)
-  assert mock.call_count == 2
+  assert mock.await_args_list == [call(1.5)]
   assert resultado == "Éxito"
 
 # ==============================================  
