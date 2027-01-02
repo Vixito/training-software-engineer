@@ -85,10 +85,10 @@ def verificar_api_key(api_key: str | None = Header(default=None, alias="X-Api-Ke
   return clave
 
 async def retry_provider(operacion, max_intentos=3):
-    if max_intentos <= 0:
-      raise ValueError("max_intentos debe ser mayor a 0")
     if not isinstance(max_intentos, int):
       raise TypeError("max_intentos debe ser del tipo entero")
+    if max_intentos <= 0:
+      raise ValueError("max_intentos debe ser mayor a 0")
     ultimo_error = None
     for intento in range(max_intentos):
       try:
