@@ -105,7 +105,7 @@ async def retry_provider(operacion, max_intentos=3):
             if not isinstance(error.retry_after, (int, float)) or isinstance(error.retry_after, bool):
               raise TypeError("retry_after debe ser un valor numérico")
             elif not math.isfinite(error.retry_after) or error.retry_after < 0:
-              raise ValueError("retry_after no puede ser NaN ni infinito ni negativo")
+              raise ValueError("retry_after debe ser un número finito y no negativo")
             elif error.retry_after > 30:
               raise
             await asyncio.sleep(error.retry_after)

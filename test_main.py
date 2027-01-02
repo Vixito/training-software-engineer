@@ -626,14 +626,14 @@ async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(
     mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=math.inf)])
     resultado = await retry_provider(mock, max_intentos=3)
 
-  assert str(exception.value) == "retry_after no puede ser NaN ni infinito ni negativo"
+  assert str(exception.value) == "retry_after debe ser un número finito y no negativo"
   assert mock.call_count == 1
 
   with pytest.raises(ValueError) as exception:
     mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=math.nan)])
     resultado = await retry_provider(mock, max_intentos=3)
 
-  assert str(exception.value) == "retry_after no puede ser NaN ni infinito ni negativo"
+  assert str(exception.value) == "retry_after debe ser un número finito y no negativo"
   assert mock.call_count == 1
 
   mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=1.5), "Éxito"])
