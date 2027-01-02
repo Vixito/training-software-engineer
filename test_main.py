@@ -599,6 +599,7 @@ async def test_retry_provider_raises_value_error_when_retry_after_is_negative(mo
 
 @pytest.mark.anyio
 async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(monkeypatch):
+  monkeypatch.setattr(asyncio, "sleep", AsyncMock())
   with pytest.raises(TypeError) as exception:
     mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after="3")])
     resultado = await retry_provider(mock, max_intentos=3)
@@ -621,8 +622,9 @@ async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(
   assert mock.call_count == 1
 
   mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=1.5), "Éxito"])
-  await retry_provider(mock, max_intentos=3)
-  assert mock.call_count == 1
+  resultado = await retry_provider(mock, max_intentos=3)
+  assert mock.call_count == 2
+  assert resultado == "Éxito"
 
 # ==============================================  
 API_KEY = "clave_de_prueba"
