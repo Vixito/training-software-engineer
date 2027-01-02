@@ -528,11 +528,26 @@ async def test_retry_provider_uses_exponential_backoff(monkeypatch):
 
 @pytest.mark.anyio
 async def test_retry_provider_respects_retry_after():
-  pass
+  mock_sleep = AsyncMock()
+  monkeypatch.setattr(asyncio, "sleep", mock_sleep)
+  mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=5), "Éxito"])
+  resultado =  await retry_provider(mock, max_intentos=3)
+
+  assert mock_sleep.call_count == 1
+  assert mock_sleep.await_args_list == [call(5)]
+  assert resultado == "Éxito"
 
 @pytest.mark.anyio
 async def test_retry_provider_raises_when_retry_after_exceeds_limit():
-  pass
+  mock_sleep = AsyncMock()
+  monkeypatch.setattr(asyncio, "sleep", mock_sleep)
+  with pytest.raises(ProviderError) as exception:
+    mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=10), "Éxito"])
+    resultado = await retry_provider(mock, max_intentos=3)
+
+  assert str(exception.value) == "Error Retryable"
+  assert mock.call_count == 1
+  assert mock_sleep.call_count == 0
 
 # ==============================================  
 API_KEY = "clave_de_prueba"
