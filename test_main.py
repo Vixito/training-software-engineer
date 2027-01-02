@@ -645,8 +645,8 @@ async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(
 
 def test_verify_retries_and_fallback(monkeypatch):
   mock_sleep = AsyncMock()
-  mock_gemini = AsyncMock(side_effect=[GeminiProviderError("Error", retryable=True), GeminiProviderError("Error", retryable=True), GeminiProviderError("Error", retryable=False)])
-  mock_openrouter = AsyncMock(return_value="Éxito")
+  mock_gemini = AsyncMock(side_effect=[GeminiProviderError("Error", retryable=True), GeminiProviderError("Error", retryable=True), GeminiProviderError("Error", retryable=True)])
+  mock_openrouter = AsyncMock(return_value={"content": "Éxito", "finish_reason": "stop", "usage": {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30}})
   
   monkeypatch.setattr(asyncio, "sleep", mock_sleep)
   monkeypatch.setattr(gemini, "generate", mock_gemini)
