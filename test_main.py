@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProviderError, retry_provider
-import services, pytest, database, sqlite3, time, os, psycopg, httpx, json, asyncio
+import services, pytest, database, sqlite3, time, os, psycopg, httpx, json, asyncio, math
 from openrouter import OpenRouterProvider, OpenRouterProviderError
 from models import ChatMessage
 from unittest.mock import AsyncMock, call
@@ -617,6 +617,20 @@ async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(
 
   with pytest.raises(TypeError) as exception:
     mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=False)])
+    resultado = await retry_provider(mock, max_intentos=3)
+
+  assert str(exception.value) == "retry_after debe ser un valor numérico"
+  assert mock.call_count == 1
+
+  with pytest.raises(TypeError) as exception:
+    mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=math.inf)])
+    resultado = await retry_provider(mock, max_intentos=3)
+
+  assert str(exception.value) == "retry_after debe ser un valor numérico"
+  assert mock.call_count == 1
+
+  with pytest.raises(TypeError) as exception:
+    mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=math.nan)])
     resultado = await retry_provider(mock, max_intentos=3)
 
   assert str(exception.value) == "retry_after debe ser un valor numérico"
