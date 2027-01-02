@@ -549,6 +549,15 @@ async def test_retry_provider_raises_when_retry_after_exceeds_limit(monkeypatch)
   assert mock.call_count == 1
   assert mock_sleep.call_count == 0
 
+@pytest.mark.anyio
+async def test_retry_provider_raises_value_error_when_max_intentos_is_not_positive(monkeypatch):
+  with pytest.raises(ValueError) as exception:
+    mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True)])
+    resultado = await retry_provider(mock, max_intentos=0)
+
+  assert str(exception.value) == "max_intentos debe ser mayor a 0"
+  assert mock.call_count == 0
+
 # ==============================================  
 API_KEY = "clave_de_prueba"
 HEADERS = {"X-API-Key": API_KEY}
