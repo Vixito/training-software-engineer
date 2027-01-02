@@ -574,6 +574,13 @@ async def test_retry_provider_raises_type_error_when_max_intentos_is_not_integer
   assert str(exception.value) == "max_intentos debe ser del tipo entero"
   assert mock.call_count == 0
 
+  with pytest.raises(TypeError) as exception:
+    mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True)])
+    resultado = await retry_provider(mock, max_intentos=True)
+
+  assert str(exception.value) == "max_intentos debe ser del tipo entero"
+  assert mock.call_count == 0
+
 # ==============================================  
 API_KEY = "clave_de_prueba"
 HEADERS = {"X-API-Key": API_KEY}
