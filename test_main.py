@@ -652,12 +652,14 @@ def test_verify_retries_and_fallback(monkeypatch):
   monkeypatch.setattr(gemini, "generate", mock_gemini)
   monkeypatch.setattr(openrouter, "generate", mock_openrouter)
 
-  respuesta = client.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "Tezzzt, hola Gateway AI!", "model": "gemini-3.8-flash", "temperature": 0.2, "max_tokens": 256, "stream": False}]}, headers=HEADERS)
+  respuesta = client.post("/v1/chat/completions", json={"model": "gemini-3.8-flash", "messages": [{"role": "user", "content": "Tezzzt, hola Gateway AI!"}], "temperature": 0.2, "max_tokens": 256, "stream": False}, headers=HEADERS)
   resultado = respuesta.json()
 
   assert mock_gemini.await_count == 3
   assert mock_openrouter.await_count == 1
   assert respuesta.status_code == 200
+  assert mock_sleep.await_args_list == [call(1), call(2)]
+  assert resultado["choices"][0]["message"]["content"] == "Éxito"
 
 # ==============================================  
 API_KEY = "clave_de_prueba"
