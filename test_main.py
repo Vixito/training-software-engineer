@@ -519,7 +519,8 @@ async def test_retry_provider_does_not_retry_non_retryable_error():
 async def test_retry_provider_uses_exponential_backoff(monkeypatch):
   mock_sleep = AsyncMock()
   monkeypatch.setattr(asyncio, "sleep", mock_sleep)
-  resultado = await retry_provider(mock_sleep=[ProviderError("Error Retryable", retryable=True), ProviderError("Error Retryable", retryable=True), "Éxito"], max_intentos=3)
+  mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True), ProviderError("Error Retryable", retryable=True), "Éxito"])
+  resultado =  await retry_provider(mock, max_intentos=3)
 
   assert mock_sleep.call_count == 2
   assert mock_sleep.await_args_list == [call(1), call(2)]
