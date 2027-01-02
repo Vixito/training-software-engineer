@@ -3,7 +3,7 @@ from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProvide
 import services, pytest, database, sqlite3, time, os, psycopg, httpx, json
 from openrouter import OpenRouterProvider, OpenRouterProviderError
 from models import ChatMessage
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call
 from provider_errors import ProviderError
 
 client = TestClient(app)
@@ -516,8 +516,14 @@ async def test_retry_provider_does_not_retry_non_retryable_error():
   assert mock.call_count == 1
 
 @pytest.mark.anyio
-async def test_retry_provider_uses_exponential_backoff():
-  pass
+async def test_retry_provider_uses_exponential_backoff(monkeypatch):
+  mock_sleep = AsyncMock()
+  monkeypatch.setattr(asyncio, "sleep", mock_sleep)
+  resultado = await retry_provider(mock_sleep=[ProviderError("Error Retryable", retryable=True), ProviderError("Error Retryable", retryable=True), "Éxito"], max_intentos=3)
+
+  assert mock_sleep.call_count == 2
+  assert mock_sleep.await_args_list == [call(1), call(2)]
+  assert resultado == "Éxito"
 
 @pytest.mark.anyio
 async def test_retry_provider_respects_retry_after():
