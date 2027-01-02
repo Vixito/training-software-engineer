@@ -643,6 +643,22 @@ async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(
   assert mock_sleep.await_args_list == [call(1.5)]
   assert resultado == "Éxito"
 
+def test_verify_retries_and_fallback(monkeypatch):
+  mock_sleep = AsyncMock()
+  mock_gemini = AsyncMock(side_effect=[GeminiProviderError("Error", retryable=True), GeminiProviderError("Error", retryable=True), GeminiProviderError("Error", retryable=False)])
+  mock_openrouter = AsyncMock(return_value="Éxito")
+  
+  monkeypatch.setattr(asyncio, "sleep", mock_sleep)
+  monkeypatch.setattr(gemini, "generate", mock_gemini)
+  monkeypatch.setattr(openrouter, "generate", mock_openrouter)
+
+  respuesta = client.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "Tezzzt, hola Gateway AI!", "model": "gemini-3.8-flash", "temperature": 0.2, "max_tokens": 256, "stream": False}]}, headers=HEADERS)
+  resultado = respuesta.json()
+
+  assert mock_gemini.await_count == 3
+  assert mock_openrouter.await_count == 1
+  assert respuesta.status_code == 200
+
 # ==============================================  
 API_KEY = "clave_de_prueba"
 HEADERS = {"X-API-Key": API_KEY}
