@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from main import app, gemini, openrouter, GeminiProviderError, OpenRouterProviderError, retry_provider
-import services, pytest, database, sqlite3, time, os, psycopg, httpx, json
+import services, pytest, database, sqlite3, time, os, psycopg, httpx, json, asyncio
 from openrouter import OpenRouterProvider, OpenRouterProviderError
 from models import ChatMessage
 from unittest.mock import AsyncMock, call
