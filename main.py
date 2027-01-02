@@ -103,6 +103,10 @@ async def retry_provider(operacion, max_intentos=3):
           else:
             if error.retry_after > 30:
               raise
+            if isinstance(error.retry_after, (str, bool)):
+              raise TypeError("retry_after debe ser un valor numérico")
+            if error.retry_after < 0:
+              raise ValueError("retry_after no puede ser negativo")
             await asyncio.sleep(error.retry_after)
     raise ultimo_error
 # ENDPOINTS
