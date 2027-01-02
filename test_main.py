@@ -594,7 +594,7 @@ async def test_retry_provider_raises_value_error_when_retry_after_is_negative(mo
     mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=-1)])
     resultado = await retry_provider(mock, max_intentos=3)
 
-  assert str(exception.value) == "retry_after no puede ser negativo"
+  assert str(exception.value) == "retry_after debe ser un número finito y no negativo"
   assert mock.call_count == 1
 
 @pytest.mark.anyio
