@@ -527,7 +527,7 @@ async def test_retry_provider_uses_exponential_backoff(monkeypatch):
   assert resultado == "Éxito"
 
 @pytest.mark.anyio
-async def test_retry_provider_respects_retry_after():
+async def test_retry_provider_respects_retry_after(monkeypatch):
   mock_sleep = AsyncMock()
   monkeypatch.setattr(asyncio, "sleep", mock_sleep)
   mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=5), "Éxito"])
@@ -538,14 +538,14 @@ async def test_retry_provider_respects_retry_after():
   assert resultado == "Éxito"
 
 @pytest.mark.anyio
-async def test_retry_provider_raises_when_retry_after_exceeds_limit():
+async def test_retry_provider_raises_when_retry_after_exceeds_limit(monkeypatch):
   mock_sleep = AsyncMock()
   monkeypatch.setattr(asyncio, "sleep", mock_sleep)
   with pytest.raises(ProviderError) as exception:
-    mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=10), "Éxito"])
+    mock = AsyncMock(side_effect=[ProviderError("Error Timeout", retryable=True, retry_after=33), "Éxito"])
     resultado = await retry_provider(mock, max_intentos=3)
 
-  assert str(exception.value) == "Error Retryable"
+  assert str(exception.value) == "Error Timeout"
   assert mock.call_count == 1
   assert mock_sleep.call_count == 0
 
