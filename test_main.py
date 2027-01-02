@@ -620,6 +620,10 @@ async def test_retry_provider_raises_type_error_when_retry_after_is_not_numeric(
   assert str(exception.value) == "retry_after debe ser un valor numérico"
   assert mock.call_count == 1
 
+  mock = AsyncMock(side_effect=[ProviderError("Error Retryable", retryable=True, retry_after=1.5)])
+  await retry_provider(mock, max_intentos=3)
+  assert mock.call_count == 1
+
 # ==============================================  
 API_KEY = "clave_de_prueba"
 HEADERS = {"X-API-Key": API_KEY}
